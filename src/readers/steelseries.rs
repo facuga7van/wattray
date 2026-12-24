@@ -1,19 +1,21 @@
 //! SteelSeries Arctis headsets and wireless mice. Offsets are hidapi-style: the leading 0x00 report
 //! id is dropped from replies.
 //!
-//! Headsets: protocol data from HeadsetControl. Verified on hardware: Nova Pro only.
+//! Headsets: ids, requests and reply offsets from HeadsetControl (GPL-3.0: read for facts only).
+//! Verified on hardware: Nova Pro only.
 //!
 //! Mice (VID 0x1038, vendor interface 3): Aerox 3/5/9 Wireless (+ CS2/Destiny 2/Diablo IV/WoW
 //! editions), Prime Wireless, Prime Mini Wireless, Rival 3 Wireless (+ Gen 2). NOT verified on
 //! hardware by wattray. Facts and sources:
 //! - Aerox/Prime: output report `00 92` (cable) or `00 D2` (2.4 GHz dongle, 0x92 | 0x40); reply
 //!   echoes the command, byte 1 = level step (bits 0-6, `(v - 1) * 5` %, 1..21) + charging bit 7.
-//!   rivalcfg (WTFPL, devices/aerox*_wireless_*.py, prime_wireless_*.py, mouse.py) + HaloBattery
-//!   (MIT, providers/steelseries.py and tests, one real Aerox 9 reply checked against GG) +
-//!   Wireless-Device-Battery-Monitor (GPL, facts only: the `40 FF` "mouse unreachable" reply, the
-//!   wired 0x92 echo). PIDs: rivalcfg (all) and WDBM (all but Prime Mini and the WoW edition).
+//!   flozz/rivalcfg (WTFPL, devices/aerox*_wireless_*.py, prime_wireless_*.py, mouse.py) +
+//!   HeyOkay/HaloBattery v1.18.0 (MIT, providers/steelseries.py and tests, one real Aerox 9 reply
+//!   checked against GG) + ferloom/Wireless-Device-Battery-Monitor (GPL-3.0, facts only: the `40 FF`
+//!   "mouse unreachable" reply, the wired 0x92 echo). PIDs: rivalcfg (all) and WDBM (all but Prime
+//!   Mini and the WoW edition).
 //! - Rival 3 Wireless (+ Gen 2): `00 AA 01`, reply byte 0 = level %, byte 2 = charging. rivalcfg
-//!   + WDBM + HaloBattery (which also suspects an `AA` echo in front; handled below).
+//!   + WDBM + HaloBattery v1.18.0 (which also suspects an `AA` echo in front; handled below).
 //! - Mouse asleep/off: level 0, silence or `40 FF`: no reading.
 //!
 //! Skipped: Rival 650 (rivalcfg endpoint 0 is the mouse collection, Windows blocks writes there)
@@ -40,21 +42,21 @@ const FF43: Option<(u16, u16)> = Some((0xFF43, 0x0202));
 
 #[rustfmt::skip]
 const MODELS: &[Model] = &[
-    Model { name: "Arctis Nova Pro", pids: &[0x12e0, 0x12e5], mi: 4, usage: None, req: &[0x06, 0xb0],
-            bat: 6, min: 0, max: 8, offline: Some((15, 0x01)), charging: Some((15, &[0x02])) },
-    Model { name: "Arctis 1/7X/7P", pids: &[0x12b3, 0x12b6, 0x12d7, 0x12d5], mi: 3, usage: FF43, req: &[0x06, 0x12],
-            bat: 3, min: 0, max: 100, offline: Some((2, 0x01)), charging: None },
-    Model { name: "Arctis 7", pids: &[0x1260, 0x12ad, 0x1252, 0x1280], mi: 5, usage: FF43, req: &[0x06, 0x18],
+    Model { name: "Arctis 7", pids: &[0x1252, 0x1260, 0x1280, 0x12ad], mi: 5, usage: FF43, req: &[0x06, 0x18],
             bat: 2, min: 0, max: 100, offline: None, charging: None },
-    Model { name: "Arctis 7+", pids: &[0x220e, 0x2212, 0x2216, 0x2236], mi: 3, usage: FFC0, req: &[0x00, 0xb0],
-            bat: 2, min: 0, max: 4, offline: Some((1, 0x01)), charging: Some((3, &[0x01])) },
+    Model { name: "Arctis 1/7X/7P", pids: &[0x12b3, 0x12b6, 0x12d5, 0x12d7], mi: 3, usage: FF43, req: &[0x06, 0x12],
+            bat: 3, min: 0, max: 100, offline: Some((2, 0x01)), charging: None },
     Model { name: "Arctis 9", pids: &[0x12c2, 0x12c4], mi: 0, usage: None, req: &[0x00, 0x20],
             bat: 3, min: 0x64, max: 0x9A, offline: None, charging: Some((4, &[0x01])) },
-    Model { name: "Arctis Nova 3/5", pids: &[0x2269, 0x226d, 0x2232, 0x2253], mi: 3, usage: FFC0, req: &[0x00, 0xb0],
-            bat: 3, min: 0, max: 100, offline: Some((1, 0x02)), charging: Some((4, &[0x01])) },
+    Model { name: "Arctis Nova Pro", pids: &[0x12e0, 0x12e5], mi: 4, usage: None, req: &[0x06, 0xb0],
+            bat: 6, min: 0, max: 8, offline: Some((15, 0x01)), charging: Some((15, &[0x02])) },
     Model { name: "Arctis Nova 7", pids: &[0x2202, 0x2206, 0x220a, 0x223a, 0x227a, 0x22a4], mi: 3, usage: FFC0,
             req: &[0x00, 0xb0], bat: 2, min: 0, max: 4, offline: Some((3, 0x00)), charging: Some((3, &[0x01, 0x02])) },
-    Model { name: "Arctis Nova 7", pids: &[0x22a1, 0x227e, 0x2258, 0x229e, 0x22ad, 0x22a9, 0x22a5, 0x22a7, 0x2298],
+    Model { name: "Arctis 7+", pids: &[0x220e, 0x2212, 0x2216, 0x2236], mi: 3, usage: FFC0, req: &[0x00, 0xb0],
+            bat: 2, min: 0, max: 4, offline: Some((1, 0x01)), charging: Some((3, &[0x01])) },
+    Model { name: "Arctis Nova 3/5", pids: &[0x2232, 0x2253, 0x2269, 0x226d], mi: 3, usage: FFC0, req: &[0x00, 0xb0],
+            bat: 3, min: 0, max: 100, offline: Some((1, 0x02)), charging: Some((4, &[0x01])) },
+    Model { name: "Arctis Nova 7", pids: &[0x2258, 0x227e, 0x2298, 0x229e, 0x22a1, 0x22a5, 0x22a7, 0x22a9, 0x22ad],
             mi: 3, usage: FFC0, req: &[0x00, 0xb0], bat: 2, min: 0, max: 100, offline: Some((3, 0x00)),
             charging: Some((3, &[0x01, 0x02])) },
 ];
@@ -68,17 +70,17 @@ struct Mouse {
 
 #[rustfmt::skip]
 const MICE: &[Mouse] = &[
+    Mouse { name: "Rival 3 Wireless", pids: [0x1830, 0x1830], rival: true },
     Mouse { name: "Aerox 3 Wireless", pids: [0x1838, 0x183a], rival: false },
-    Mouse { name: "Aerox 3 Wireless CS2 Dragon Lore", pids: [0x1878, 0x187a], rival: false },
-    Mouse { name: "Aerox 5 Wireless", pids: [0x1852, 0x1854], rival: false },
-    Mouse { name: "Aerox 5 Wireless Destiny 2", pids: [0x185c, 0x185e], rival: false },
-    Mouse { name: "Aerox 5 Wireless Diablo IV", pids: [0x1860, 0x1862], rival: false },
-    Mouse { name: "Aerox 9 Wireless", pids: [0x1858, 0x185a], rival: false },
-    Mouse { name: "Aerox 9 Wireless WoW", pids: [0x1874, 0x1876], rival: false },
     Mouse { name: "Prime Wireless", pids: [0x1840, 0x1842], rival: false },
     Mouse { name: "Prime Mini Wireless", pids: [0x1848, 0x184a], rival: false },
-    Mouse { name: "Rival 3 Wireless", pids: [0x1830, 0x1830], rival: true },
+    Mouse { name: "Aerox 5 Wireless", pids: [0x1852, 0x1854], rival: false },
+    Mouse { name: "Aerox 9 Wireless", pids: [0x1858, 0x185a], rival: false },
+    Mouse { name: "Aerox 5 Wireless Destiny 2", pids: [0x185c, 0x185e], rival: false },
+    Mouse { name: "Aerox 5 Wireless Diablo IV", pids: [0x1860, 0x1862], rival: false },
     Mouse { name: "Rival 3 Wireless Gen 2", pids: [0x1872, 0x1872], rival: true },
+    Mouse { name: "Aerox 9 Wireless WoW", pids: [0x1874, 0x1876], rival: false },
+    Mouse { name: "Aerox 3 Wireless CS2 Dragon Lore", pids: [0x1878, 0x187a], rival: false },
 ];
 
 const MOUSE_MI: u8 = 3;
@@ -140,8 +142,8 @@ fn parse_aerox(cmd: u8, r: &[u8]) -> Option<(u8, bool)> {
     (1..=21).contains(&step).then(|| ((step - 1) * 5, b & 0x80 != 0))
 }
 
-/// Rival 3: `<level %> <?> <charging>`. HaloBattery suspects an `AA` echo first (level can never
-/// be 0xAA, so shifting is unambiguous). Level 0 or an out-of-range value: no reading.
+/// Rival 3: `<level %> <?> <charging>`. HaloBattery v1.18.0 suspects an `AA` echo first (level can
+/// never be 0xAA, so shifting is unambiguous). Level 0 or an out-of-range value: no reading.
 fn parse_rival(r: &[u8]) -> Option<(u8, bool)> {
     let r = r.strip_prefix(&[0xaa]).unwrap_or(r);
     let (level, charging) = (*r.first()?, *r.get(2)?);
@@ -173,7 +175,7 @@ mod tests {
 
     #[test]
     fn nova_pro_reply() {
-        let m = &MODELS[0];
+        let m = MODELS.iter().find(|m| m.pids.contains(&0x12e0)).unwrap();
         let mut r = vec![0u8; 31];
         r[..2].copy_from_slice(&[0x06, 0xb0]);
         r[6] = 2;
@@ -186,9 +188,42 @@ mod tests {
         assert_eq!(decode(m, &r[..4]), None); // short reply
     }
 
+    /// Every headset id of 0.7.2 with the row it had there (two rows share a name and differ in the full
+    /// value): none may get lost, change row or be in two.
+    #[test]
+    fn headset_ids_keep_their_row() {
+        let rows: [(&str, u8, &[u16]); 8] = [
+            ("Arctis 7", 100, &[0x1252, 0x1260, 0x1280, 0x12ad]),
+            ("Arctis 1/7X/7P", 100, &[0x12b3, 0x12b6, 0x12d5, 0x12d7]),
+            ("Arctis 9", 0x9a, &[0x12c2, 0x12c4]),
+            ("Arctis Nova Pro", 8, &[0x12e0, 0x12e5]),
+            ("Arctis Nova 7", 4, &[0x2202, 0x2206, 0x220a, 0x223a, 0x227a, 0x22a4]),
+            ("Arctis 7+", 4, &[0x220e, 0x2212, 0x2216, 0x2236]),
+            ("Arctis Nova 3/5", 100, &[0x2232, 0x2253, 0x2269, 0x226d]),
+            ("Arctis Nova 7", 100, &[0x2258, 0x227e, 0x2298, 0x229e, 0x22a1, 0x22a5, 0x22a7, 0x22a9, 0x22ad]),
+        ];
+        for (name, max, pids) in rows {
+            for pid in pids {
+                let found: Vec<_> = MODELS.iter().filter(|m| m.pids.contains(pid)).map(|m| (m.name, m.max)).collect();
+                assert_eq!(found, [(name, max)], "{pid:04x}");
+            }
+        }
+    }
+
+    /// The same for the mice: [dongle, cable], by the protocol they are read with.
+    #[test]
+    fn mouse_ids_keep_their_reader() {
+        let ids = |rival| MICE.iter().filter(move |m| m.rival == rival).map(|m| m.pids);
+        assert!(ids(true).eq([[0x1830, 0x1830], [0x1872, 0x1872]]));
+        assert!(ids(false).eq([
+            [0x1838, 0x183a], [0x1840, 0x1842], [0x1848, 0x184a], [0x1852, 0x1854], [0x1858, 0x185a], [0x185c, 0x185e],
+            [0x1860, 0x1862], [0x1874, 0x1876], [0x1878, 0x187a],
+        ]));
+    }
+
     #[test]
     fn aerox_levels() {
-        // Real Aerox 9 reply (HaloBattery issue #79, GG showed 15 %).
+        // Real Aerox 9 reply (HaloBattery v1.18.0 tests, issue #79: GG showed 15 %).
         assert_eq!(parse_aerox(0xd2, &[0xd2, 0x04, 0x00, 0x2e, 0x34, 0, 0, 0]), Some((15, false)));
         // Derived from rivalcfg's formula ((b & 0x7f) - 1) * 5, bit 7 = charging.
         assert_eq!(parse_aerox(0xd2, &[0xd2, 0x01]), Some((0, false)));
