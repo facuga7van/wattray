@@ -11,7 +11,7 @@
 //!   wireless PIDs 2022/2024/2023/2025, status codes. Its wait is 50 ms.
 //! - Rodrigo-200/GloriousBatteryMonitor-Go `HidDeviceService.cs` / `DeviceDatabase.cs` (no license file:
 //!   facts only, no code taken): same request and offsets, 100 ms wait, same four wireless PIDs.
-//! - HeyOkay/HaloBattery `providers/glorious.py` (MIT): same, plus the 65-byte feature length and the
+//! - HeyOkay/HaloBattery v1.18.0 `providers/glorious.py` (MIT): same, plus the 65-byte feature length and the
 //!   "only A1 is live" rule. Confirmed on hardware there for the Model O; D and D- untried.
 //!
 //! Single source only: the 65-byte feature length filter (Halo); that 0x83 is read-only (all three
@@ -125,7 +125,7 @@ mod tests {
         echo[4] = 0x02;
         echo[6] = FUNC;
         assert_eq!(parse(&echo), None);
-        // SignalRGB status frame seen in HaloBattery #281: a1 00 02 08 02 00 01 ff (id prepended)
+        // SignalRGB status frame in HaloBattery v1.18.0 docs (#281): a1 00 02 08 02 00 01 ff (id prepended)
         let mut rgb = vec![0, 0xA1, 0x00, 0x02, 0x08, 0x02, 0x00, 0x01, 0xFF];
         rgb.resize(65, 0);
         assert_eq!(parse(&rgb), None);
