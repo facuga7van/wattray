@@ -68,7 +68,7 @@ That's it. From now on it starts with Windows.
 | Logitech G HUB | Anything G HUB shows a battery for, while G HUB is running (including ASTRO A50 X and A50 Gen 5) | not yet |
 | Standard HID battery | Any dongle or device that reports its battery the standard USB way (HID Battery Strength) | not yet |
 
-"Not yet" means the protocol is ported but nobody has confirmed it on the real device: if you own one, the `--debug` output in an issue helps a lot. Other 2.4 GHz dongles use their maker's own protocol and need it added one by one. Protocol details come from [HeadsetControl](https://github.com/Sapd/HeadsetControl), [Solaar](https://github.com/pwr-Solaar/Solaar) and [OpenRazer](https://github.com/openrazer/openrazer).
+"Not yet" means the reader was written from public protocol notes and nobody has confirmed it on the real device: if you own one, the `--debug` output in an issue helps a lot. Other 2.4 GHz dongles use their maker's own protocol and need it added one by one. Protocol facts (USB ids, command bytes, reply layouts) come from the projects in [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES) and from [HeadsetControl](https://github.com/Sapd/HeadsetControl), [Solaar](https://github.com/pwr-Solaar/Solaar) and [OpenRazer](https://github.com/openrazer/openrazer); each file in `src/readers` names its own sources.
 
 ## Troubleshooting
 
@@ -100,4 +100,4 @@ Rust stable, MSVC toolchain. The CRT is linked statically, so the exe runs witho
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Work by others: [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES).
