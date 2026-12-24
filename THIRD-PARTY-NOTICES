@@ -1,0 +1,101 @@
+Third-party notices for wattray
+
+wattray is under the MIT License (see LICENSE). It relies on the work below: facts, tables and captured
+replies from other open source projects, and the libraries compiled into wattray.exe.
+
+
+1. MIT License
+
+Next to each name is the version or commit whose license file was read.
+
+  HaloBattery (v1.18.0)
+    https://github.com/HeyOkay/HaloBattery/tree/v1.18.0
+    Protocol notes and captured replies for Corsair, SteelSeries, HyperX, CompX and Glorious devices.
+    Only v1.18.0 was used: from v2.0.0 on the project has another license.
+    Copyright (c) 2026 Halo Battery contributors
+
+  MouseDock (e48624a)
+    https://github.com/late-autumn-gif/MouseDock
+    The Logitech G Pro Wireless discharge measurement behind wattray's voltage curve; CompX device tables.
+    Copyright (c) 2026 MouseDock contributors
+
+  hyperx-cloud-flight (90bf197)
+    https://github.com/kondinskis/hyperx-cloud-flight
+    The battery steps of the HyperX Cloud Flight.
+    Copyright (c) 2021 Stefan Kondinski
+
+  HyperHeadset (4575766)
+    https://github.com/LennardKittner/HyperHeadset
+    Messages of the HyperX Cloud III, Cloud III S and Cloud Stinger 2.
+    Copyright (c) 2023 Lennard Kittner
+
+  HyperX-Cloud-2-Battery-Monitor (634e045)
+    https://github.com/auto94/HyperX-Cloud-2-Battery-Monitor
+    That the Cloud Stinger 2 answers like the Cloud II.
+    Copyright (c) 2023 auto94
+
+  battery-hub (92aaaa8)
+    https://github.com/battery-hub/battery-hub
+    Collections and replies of the HyperX Cloud III S and Pulsefire Dart.
+    Copyright (c) 2026 Battery Hub contributors
+
+  ngenuity-linux-cli (bc35dc4)
+    https://github.com/PMarinov1994/ngenuity-linux-cli
+    Messages of the HyperX Pulsefire Haste 2 Wireless.
+    Copyright (c) 2026 Plamen Marinov
+
+  hyperx-saga-control (5209254)
+    https://github.com/notwaterbtl/hyperx-saga-control
+    Messages of the HyperX Pulsefire Saga Pro.
+    Copyright (c) 2026 HyperX Saga Control contributors
+
+  PlasmaNGenuity (706bb1a)
+    https://github.com/radoslavchobanov/PlasmaNGenuity
+    Messages of the HyperX Pulsefire Dart.
+    Copyright (c) 2025 Radoslav Chobanov
+
+  lamzu-battery (ef51ad0)
+    https://github.com/lavandiI/lamzu-battery
+    The message frame of CompX receivers.
+    Copyright (c) 2026 lavandiI
+
+  mxw (5b517db)
+    https://github.com/korkje/mxw
+    Messages of the Glorious Model O and D Wireless.
+    Copyright (c) 2023 Ola Næss Kaldestad
+
+  windows-sys 0.61.2 and windows-link 0.2.1
+    https://github.com/microsoft/windows-rs
+    Windows API bindings, compiled into wattray.exe. MIT or Apache-2.0; used under MIT.
+    Copyright (c) Microsoft Corporation.
+
+The license text is the same for all of them:
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+
+
+2. Others
+
+  Rust standard library
+    https://github.com/rust-lang/rust
+    Compiled into wattray.exe. MIT or Apache-2.0; copyright of its contributors (https://thanks.rust-lang.org).
+
+  rivalcfg (189ff05)
+    https://github.com/flozz/rivalcfg
+    Messages of the SteelSeries wireless mice. WTFPL version 2, which asks for no notice.
