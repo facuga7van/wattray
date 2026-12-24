@@ -53,23 +53,19 @@ pub fn scale(v: u8, min: u8, max: u8) -> u8 {
     (((v - min) * 100 + (max - min) / 2) / (max - min)) as u8
 }
 
-/// Li-ion voltage (mV) to percent, piecewise linear (Logitech feature 0x1001).
+/// Battery voltage in mV to percent, for Logitech devices that only report voltage: straight lines between 7
+/// points. The points are wattray's own, calculated over the discharge measurement of the Logitech G Pro
+/// Wireless that MouseDock reproduces (https://github.com/late-autumn-gif/MouseDock, MIT,
+/// `LogitechGpwBattery.cs`): the result stays within 2.2 points of it. Other models' cells can differ.
 pub fn volt_to_pct(mv: u16) -> u8 {
-    const CURVE: [(u16, u8); 13] = [
-        (4186, 100), (4067, 90), (3989, 80), (3922, 70), (3859, 60), (3811, 50), (3778, 40),
-        (3751, 30), (3717, 20), (3671, 10), (3646, 5), (3579, 2), (3500, 0),
-    ];
-    if mv >= CURVE[0].0 {
-        return 100;
-    }
-    for w in CURVE.windows(2) {
-        let ((hv, hp), (lv, lp)) = (w[0], w[1]);
-        if mv >= lv {
-            let span = (hv - lv) as u32;
-            return lp + (((mv - lv) as u32 * (hp - lp) as u32 + span / 2) / span) as u8;
-        }
-    }
-    0
+    const POINTS: [(i32, i32); 7] = [(4186, 100), (4052, 88), (3860, 60), (3809, 49), (3714, 19), (3653, 6), (3479, 0)];
+    let mv = i32::from(mv).min(POINTS[0].0);
+    let Some(segment) = POINTS.windows(2).find(|w| mv >= w[1].0) else {
+        return 0;
+    };
+    let ((high_mv, high), (low_mv, low)) = (segment[0], segment[1]);
+    let span = high_mv - low_mv;
+    (low + ((mv - low_mv) * (high - low) + span / 2) / span) as u8
 }
 
 /// Text drawn inside the tray icon: two digits fit, 100 does not.
@@ -95,8 +91,9 @@ mod tests {
     fn voltage_curve() {
         assert_eq!(volt_to_pct(4300), 100);
         assert_eq!(volt_to_pct(4186), 100);
-        assert_eq!(volt_to_pct(3835), 55);
-        assert_eq!(volt_to_pct(3500), 0);
+        assert_eq!(volt_to_pct(3956), 74); // halfway between the 88 % and 60 % points
+        assert_eq!(volt_to_pct(3809), 49);
+        assert_eq!(volt_to_pct(3479), 0);
         assert_eq!(volt_to_pct(3000), 0);
     }
 
