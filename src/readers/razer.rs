@@ -1,5 +1,5 @@
-//! Razer mice/keyboards: 90-byte feature report protocol (as documented by OpenRazer).
-//! Not verified on hardware.
+//! Razer mice/keyboards: 90-byte feature report protocol. Report layout, commands and transaction ids from
+//! OpenRazer (GPL-2.0: read for facts only). Confirmed on hardware with a Viper V3 Pro.
 
 use std::thread::sleep;
 use std::time::Duration;

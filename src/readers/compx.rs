@@ -8,7 +8,7 @@
 //!   cmd 3:   b6 = 1 online, 0 offline
 //!   chk      = 0x55 - sum(bytes 0..15), so the whole frame sums to 0x55
 //!
-//! Sources: HeyOkay/HaloBattery (MIT; providers/pulsar.py, compx.py, lamzu.py, docs/protocols.md:
+//! Sources: HeyOkay/HaloBattery v1.18.0 (MIT; providers/pulsar.py, compx.py, lamzu.py, docs/protocols.md:
 //! frame, offsets, checksum, PIDs, hardware-confirmed on R1 Pro Max, X2 CrazyLight, Atlantis V2,
 //! R11 Ultra, Redragon M991, VGN Dragonfly, X1 Pro, G-Wolves), lavandiI/lamzu-battery (MIT,
 //! src/protocol/compx.rs: same frame, byte 7 = 0/1/2), late-autumn-gif/MouseDock (MIT: device
@@ -179,14 +179,14 @@ mod tests {
 
     #[test]
     fn g_wolves_reply() {
-        // HaloBattery docs (owner probe, G-Wolves 33e4:3854): 80 %, battery, 4013 mV.
+        // HaloBattery v1.18.0 pulsar.py docstring (owner probe, G-Wolves 33e4:3854): 80 %, battery, 4013 mV.
         let r = frame(&[8, 4, 0, 0, 0, 2, 0x50, 0, 0x0f, 0xad], 0x3b);
         assert_eq!(parse(&r), Some((80, false)));
     }
 
     #[test]
     fn r1_pro_max_cable_reply() {
-        // HaloBattery pulsar.py docstring (R1 Pro Max cable 373b:1273): 40 %, on cable, 3783 mV.
+        // HaloBattery v1.18.0 pulsar.py docstring (R1 Pro Max cable 373b:1273): 40 %, on cable, 3783 mV.
         let r = frame(&[8, 4, 0, 0, 0, 2, 0x28, 1, 0x0e, 0xc7], 0x49);
         assert_eq!(parse(&r), Some((40, true)));
         assert!(frame_ok(&r, 4) && !frame_ok(&r, 3));
@@ -237,7 +237,7 @@ mod tests {
 
     #[test]
     fn online_reply() {
-        // Shape from iRocks M31R captures in HaloBattery docs (09 03 .. 01 .. 47 online,
+        // Shape from iRocks M31R captures in HaloBattery v1.18.0 docs (09 03 .. 01 .. 47 online,
         // .. 00 .. 48 offline), re-checksummed for header 08.
         assert_eq!(online(&frame(&[8, 3, 0, 0, 0, 1, 1], 0x48)), Some(true));
         assert_eq!(online(&frame(&[8, 3, 0, 0, 0, 1, 0], 0x49)), Some(false));

@@ -1,5 +1,7 @@
 //! Logitech HID++ 2.0 over the "long" (0x11, 20 byte) vendor collection.
 //! Works for Lightspeed / Unifying / Bolt receivers (slots 1..=6) and direct devices (0xFF).
+//! Feature numbers and reply layouts from Solaar (GPL-2.0: read for facts only); the voltage curve is not
+//! from there, see `volt_to_pct`.
 
 use std::time::{Duration, Instant};
 

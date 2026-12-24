@@ -1,6 +1,7 @@
-//! Logitech G HUB's local WebSocket (ws://localhost:9010). Unofficial; protocol as used by
-//! LGSTrayBattery and LGBattery. Only answers while G HUB runs. Covers what G HUB knows but HID++
-//! cannot reach: ASTRO headsets (vendor 0x9886), devices whose collections we cannot talk to.
+//! Logitech G HUB's local WebSocket (ws://localhost:9010). Unofficial; paths and message fields as used
+//! by andyvorld/LGSTrayBattery (GPL-3.0: read for facts only) and bmrussell/LGBattery (Apache-2.0, facts
+//! only too). Only answers while G HUB runs. Covers what G HUB knows but HID++ cannot reach: ASTRO
+//! headsets (vendor 0x9886), devices whose collections we cannot talk to.
 
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
