@@ -5,12 +5,13 @@
 //! Stinger 2 Wireless, Cloud III Wireless, Cloud III S Wireless. Mice (NGENUITY protocol): Pulsefire
 //! Haste 2 Wireless, Pulsefire Saga Pro, Pulsefire Dart. Offsets count from the report id byte.
 //!
-//! Sources: HeadsetControl hyperx_*.hpp (GPL-3.0: read for facts only) for the older headsets;
-//! LennardKittner/HyperHeadset (MIT) for Cloud III / III S / Stinger 2; HeyOkay/HaloBattery docs and
-//! providers (MIT) and battery-hub/battery-hub table.js (MIT) as cross-checks; PMarinov1994/
-//! ngenuity-linux-cli (MIT) for the Haste 2 `50 02` / `51 02` exchange; notwaterbtl/hyperx-saga-control
-//! (MIT) for the Saga Pro; radoslavchobanov/PlasmaNGenuity (MIT, from santeri3700's reverse
-//! engineering) for the Dart. Only battery/link queries are sent, never a setting.
+//! Sources: HeadsetControl hyperx_*.hpp (GPL-3.0: read for facts only) for the Cloud II, Alpha and
+//! Alpha 2; kondinskis/hyperx-cloud-flight (MIT) for the Cloud Flight; LennardKittner/HyperHeadset (MIT)
+//! for Cloud III / III S / Stinger 2; HeyOkay/HaloBattery v1.18.0 docs and providers (MIT) and
+//! battery-hub/battery-hub table.js (MIT) as cross-checks; PMarinov1994/ngenuity-linux-cli (MIT) for the
+//! Haste 2 `50 02` / `51 02` exchange; notwaterbtl/hyperx-saga-control (MIT) for the Saga Pro;
+//! radoslavchobanov/PlasmaNGenuity (MIT, from santeri3700's reverse engineering) for the Dart. Only
+//! battery/link queries are sent, never a setting.
 
 use std::thread::sleep;
 use std::time::Duration;
@@ -204,7 +205,7 @@ fn query(proto: Proto, dev: &Dev) -> Option<Option<State>> {
         }
         Proto::Cloud3S => None, // handled by `cloud3s`: it needs the dongle's sibling collections
         Proto::Flight => {
-            // ponytail: no reply check in HeadsetControl either; a plausible voltage is the only filter.
+            // ponytail: Windows pads every report of a collection to one length, so a plausible voltage is the only filter.
             let r = hid::query(dev, &[0x21, 0xff, 0x05], 2000, |r| r.len() >= 5 && flight_state(be(r)).is_some())?;
             Some(flight_state(be(&r)))
         }
@@ -236,7 +237,7 @@ fn cloud3s_value(r: &[u8], cmd: u8) -> Option<u8> {
 
 /// Cloud III S: the request goes to the one collection that declares output report 0x0c; the answer
 /// is an input report 0x0c that Windows may deliver to a sibling collection, so every collection of
-/// this dongle that declares that input report is read while waiting (HaloBattery, MIT).
+/// this dongle that declares that input report is read while waiting (HaloBattery v1.18.0, MIT).
 fn cloud3s(info: &HidInfo, all: &[HidInfo]) -> Option<Option<State>> {
     let w = Dev::open(info)?;
     let readers: Vec<Dev> = all
@@ -294,18 +295,21 @@ fn be(r: &[u8]) -> u16 {
     u16::from_be_bytes([r[3], r[4]])
 }
 
-/// Cloud Flight voltage (mV): above 0x100B means charging (no level); HeadsetControl's curve otherwise.
+/// Cloud Flight battery reply: the cell voltage in mV. The steps are the ones of kondinskis/hyperx-cloud-flight
+/// (MIT, `src/cloud_flight.rs`), which takes 0x10xx and 0x11xx as "on the cable": full while the low byte is
+/// under 20, else charging without a level. Anything outside a cell's range is some other report of the headset.
 fn flight_state(mv: u16) -> Option<State> {
-    let v = mv as f64;
+    // (highest mV of the step, percent)
+    #[rustfmt::skip]
+    const STEPS: [(u16, u8); 20] = [
+        (3583, 0), (3673, 10), (3703, 15), (3732, 20), (3743, 25), (3753, 30), (3763, 35), (3773, 40), (3783, 45), (3793, 50),
+        (3803, 55), (3823, 60), (3839, 65), (3859, 70), (3889, 75), (3909, 80), (3939, 85), (3959, 90), (3969, 95), (4095, 100),
+    ];
     match mv {
-        0x100c.. => Some(State::ChargingNoLevel),
-        3976.. => Some(State::Level(100, false)),
-        3000..=3648 => Some(State::Level((0.00125 * v).round() as u8, false)),
-        3649..=3975 => {
-            let p = 0.00000002547505 * v.powi(4) - 0.0003900299 * v.powi(3) + 2.238321 * v.powi(2) - 5706.256 * v + 5452299.0;
-            Some(State::Level(p.round().clamp(0.0, 100.0) as u8, false))
-        }
-        _ => None, // not a battery report
+        3000..=4095 => STEPS.iter().find(|step| mv <= step.0).map(|step| State::Level(step.1, false)),
+        0x1000..=0x11ff if mv & 0xff < 20 => Some(State::Level(100, true)),
+        0x1000..=0x11ff => Some(State::ChargingNoLevel),
+        _ => None,
     }
 }
 
@@ -327,7 +331,7 @@ mod tests {
         }
     }
 
-    /// Real frames: HeyOkay/HaloBattery #155 (USBPcap of NGENUITY, Cloud II Core, same `66 <cmd>` exchange
+    /// Real frames: HaloBattery v1.18.0 docs (#155: USBPcap of NGENUITY, Cloud II Core, same `66 <cmd>` exchange
     /// as the Cloud III): `66 89` -> `66 89 0e d7 30` (48 %), `66 8a` -> `66 8a 00 00`.
     #[test]
     fn cloud3_real_frames() {
@@ -353,7 +357,7 @@ mod tests {
         assert_eq!(cloud3_charging(&[0x66, 0x89, 1]), None);
     }
 
-    /// Layout from HyperHeadset cloud_iii_s_wireless.rs and HaloBattery (no raw capture is published):
+    /// Layout from HyperHeadset cloud_iii_s_wireless.rs and HaloBattery v1.18.0 (no raw capture is published):
     /// `0c 02 03 01 00 06 <percent>` for the battery, `... 48 <state>` for charging, 0xff = off.
     #[test]
     fn cloud3s_frames() {
@@ -419,12 +423,13 @@ mod tests {
     }
 
     #[test]
-    fn flight_curve() {
-        assert_eq!(level(flight_state(4000)), Some(100));
-        assert!(matches!(flight_state(0x1010), Some(State::ChargingNoLevel)));
-        let mid = level(flight_state(3800)).unwrap();
-        assert!((20..=80).contains(&mid), "{mid}");
-        assert!(level(flight_state(3700)) < level(flight_state(3900)));
-        assert!(flight_state(100).is_none()); // unrelated report
+    fn flight_steps() {
+        let pct = |mv| level(flight_state(mv));
+        assert_eq!((pct(3000), pct(3583), pct(3584)), (Some(0), Some(0), Some(10)));
+        assert_eq!((pct(3793), pct(3794)), (Some(50), Some(55))); // middle of the table, both sides of a step
+        assert_eq!((pct(3969), pct(3970), pct(4095)), (Some(95), Some(100), Some(100)));
+        assert_eq!((charging(flight_state(0x0fff)), charging(flight_state(0x1000))), (Some(false), Some(true)));
+        assert!(matches!(flight_state(0x1014), Some(State::ChargingNoLevel)));
+        assert!([0, 2999, 0x1200].iter().all(|mv| flight_state(*mv).is_none())); // power, mute or volume reports
     }
 }
