@@ -23,7 +23,7 @@ use windows_sys::Win32::System::LibraryLoader::{GetModuleFileNameW, GetModuleHan
 use windows_sys::Win32::System::Registry::{RegDeleteKeyValueW, RegDeleteTreeW, RegSetKeyValueW, HKEY_CURRENT_USER, REG_SZ};
 use windows_sys::Win32::System::Threading::CreateMutexW;
 use windows_sys::Win32::UI::HiDpi::{SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2};
-use windows_sys::Win32::UI::Shell::NIN_SELECT;
+use windows_sys::Win32::UI::Shell::{ShellExecuteW, NIN_SELECT};
 
 const NIN_KEYSELECT: u32 = NIN_SELECT | 1; // NINF_KEY
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
@@ -38,6 +38,7 @@ const POLL_ASLEEP: Duration = Duration::from_secs(20);
 const RESCAN_TIMER: usize = 1;
 const PROMOTE_TIMER: usize = 2;
 const CMD_EXIT: usize = 1;
+const CMD_LICENSES: usize = 2;
 
 struct App {
     tray: Tray,
@@ -234,6 +235,7 @@ fn uninstall() {
     if let Some(lnk) = shortcut_path() {
         let _ = std::fs::remove_file(lnk);
     }
+    let _ = std::fs::remove_file(licenses_path());
     println!("wattray removed. Delete wattray.exe to finish.");
 }
 
@@ -304,18 +306,54 @@ fn rescan() {
 unsafe fn menu(hwnd: HWND) {
     unsafe {
         let m = CreatePopupMenu();
+        AppendMenuW(m, MF_STRING, CMD_LICENSES, w(if spanish() { "Licencias" } else { "Licenses" }).as_ptr());
         AppendMenuW(m, MF_STRING, CMD_EXIT, w(if spanish() { "Salir" } else { "Exit" }).as_ptr());
         let mut pt = std::mem::zeroed();
         GetCursorPos(&mut pt);
         SetForegroundWindow(hwnd); // otherwise the menu does not close when clicking elsewhere
         let cmd = TrackPopupMenu(m, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, pt.x, pt.y, 0, hwnd, null());
         DestroyMenu(m);
-        if cmd as usize == CMD_EXIT {
-            DestroyWindow(hwnd);
+        match cmd as usize {
+            CMD_LICENSES => show_licenses(),
+            CMD_EXIT => {
+                DestroyWindow(hwnd);
+            }
+            _ => {}
         }
+    }
+}
+
+/// The license texts travel inside the exe: a download of wattray.exe alone still carries them.
+fn licenses() -> String {
+    format!("wattray {}\n\n{}\n\n{}", env!("CARGO_PKG_VERSION"), include_str!("../LICENSE"), include_str!("../THIRD-PARTY-NOTICES"))
+}
+
+fn licenses_path() -> std::path::PathBuf {
+    std::env::temp_dir().join("wattray-licenses.txt")
+}
+
+/// Writes the texts to a temp file and opens it with the default program for .txt.
+fn show_licenses() {
+    let path = licenses_path();
+    if std::fs::write(&path, licenses()).is_ok() {
+        let path = w(&path.to_string_lossy());
+        unsafe { ShellExecuteW(null_mut(), w("open").as_ptr(), path.as_ptr(), null(), null(), SW_SHOWNORMAL) };
     }
 }
 
 unsafe fn wide_eq(p: *const u16, s: &str) -> bool {
     unsafe { s.encode_utf16().chain([0]).enumerate().all(|(i, c)| *p.add(i) == c) }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn licenses_name_every_project() {
+        let text = super::licenses();
+        for name in ["Joaquim Colacilli", "HaloBattery", "MouseDock", "hyperx-cloud-flight", "HyperHeadset",
+            "HyperX-Cloud-2-Battery-Monitor", "battery-hub", "ngenuity-linux-cli", "hyperx-saga-control", "PlasmaNGenuity",
+            "lamzu-battery", "mxw", "windows-sys", "windows-link", "Rust standard library", "rivalcfg"] {
+            assert!(text.contains(name), "{name} is missing");
+        }
+    }
 }

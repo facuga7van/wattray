@@ -31,7 +31,7 @@ That's it. From now on it starts with Windows.
 |---|---|
 | Hover an icon | Shows the device name and exact percentage |
 | Left click | Refreshes all devices now |
-| Right click | Menu with Exit |
+| Right click | Menu with Licenses and Exit |
 
 **Reading the icon**
 
